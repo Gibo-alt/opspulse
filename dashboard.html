@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpsPulse · Parcel Operations</title>
+<style>
+:root{color-scheme:dark;--ink:#eef5ff;--muted:#abc0d7;--card:#122239;--edge:#34506d;--accent:#7de2c1;--warning:#ffbf83}
+*{box-sizing:border-box}body{margin:0;background:#0b1628;color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:1120px;margin:auto;padding:clamp(1rem,4vw,3.8rem)}h1{font-size:clamp(2rem,5vw,3.9rem);line-height:1;margin:.35em 0}h2{font-size:1.25rem;margin:0 0 .65rem}p{margin:.3rem 0;color:var(--muted)}.eyebrow{font:700 .8rem system-ui;letter-spacing:.14em;color:var(--accent);text-transform:uppercase}.layout,.cards{display:grid;gap:1rem;margin:1rem 0}.cards{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}.layout{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}article,section{border:1px solid var(--edge);border-radius:16px;background:var(--card);padding:1.15rem}.metric b{display:block;font-size:1.75rem}.metric span{color:var(--muted)}.filters{display:flex;gap:1rem;flex-wrap:wrap;margin:1.35rem 0}label{display:grid;gap:.3rem;font-weight:600}select{min-width:12ch;border:1px solid var(--edge);padding:.45rem;background:#193252;color:var(--ink);border-radius:7px}a{color:var(--accent)}.warning{color:var(--warning)}.rail{height:8px;background:#203c59;border-radius:20px;overflow:hidden;margin:.25rem 0 .8rem}.fill{height:100%;background:var(--accent)}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{padding:.45rem .65rem;text-align:left;border-bottom:1px solid var(--edge)}th{color:var(--muted);font-weight:600}footer{margin-top:1rem}.mono{font-variant-numeric:tabular-nums}button{padding:.42rem .75rem;color:var(--ink);background:#193252;border:1px solid var(--edge);border-radius:7px}button[disabled]{opacity:.45}#pager{display:flex;align-items:center;gap:.6rem;margin-top:.65rem}@media(max-width:450px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+body{background:radial-gradient(ellipse at 85% -10%,#1a4661 0,transparent 40rem),#0b1628}
+header{display:grid;grid-template-columns:1fr auto;align-items:end;gap:1rem;padding:0 0 1.5rem;border-bottom:1px solid var(--edge)}
+.brand{display:inline-flex;align-items:center;gap:.55rem}.brand svg{color:var(--accent)}.summary{max-width:52ch}
+#snapshot{font-size:.85rem;white-space:nowrap}.snapshot-chip{padding:.55rem .8rem;border-radius:9px;border:1px solid var(--edge);background:#122239}
+.filters{align-items:end;margin:1.5rem 0}.filters label{font-size:.85rem}.filters select,.filters button{min-height:2.5rem}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.metric{position:relative;border-top:2px solid var(--accent)}.metric.urgent{border-top-color:var(--warning)}.metric.urgent b{color:var(--warning)}
+.metric span{font-size:.85rem}.metric b{margin-top:.2rem}
+.layout{grid-template-columns:1.25fr 1fr}.micro{font-size:.82rem;margin-bottom:.85rem}
+.hub-label{display:flex;justify-content:space-between;gap:.5rem;font-size:.92rem}
+.hub-label span{color:var(--muted)}#quality{display:grid;grid-template-columns:1fr auto;gap:.55rem 1rem;margin:0}#quality dd{margin:0;font-weight:700}
+.table-wrap{margin-top:.5rem}thead{background:#193252}tbody tr:nth-child(even){background:#152940}td:nth-child(3){font-weight:650}
+@media(max-width:650px){header,.layout{grid-template-columns:1fr}.snapshot-chip{justify-self:start}.filters{gap:.7rem}main{padding:1rem}article,section{padding:.9rem}}
+</style>
+<main>
+<header><div><span class="eyebrow brand"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12h5l3-7 4 14 3-7h5" stroke-linejoin="round" stroke-linecap="round"/></svg>Synthetic operations lab</span><h1>OpsPulse</h1><p class="summary">Identify overdue parcels and distinguish measured hub dwell from gaps in tracking.</p></div><div class="snapshot-chip"><p id="snapshot" class="mono" role="status">Loading the operations snapshot…</p></div></header>
+<div class="filters">
+<label for="hub">Hub<select id="hub"><option value="">All hubs</option></select></label>
+<label for="status">Parcel status<select id="status"><option value="">All statuses</option><option>Overdue</option><option>Open within SLA</option><option>Delivered on time</option><option>Delivered late</option></select></label>
+<button type="button" id="reset" disabled>Reset filters</button>
+</div>
+<div class="cards" id="cards" aria-live="polite"></div>
+<div class="layout"><section><h2>Overdue by hub</h2><p class="micro">Open overdue parcels out of the records matching your filters.</p><div id="hubs"></div></section><section><h2>Dataset quality</h2><p class="micro">These counts describe the full snapshot, independent of filters.</p><dl id="quality"></dl></section></div>
+<section><h2>Parcel queue</h2><p id="matching" role="status"></p><div class="table-wrap" tabindex="0" aria-label="Scrollable parcel table"><table><thead><tr><th scope="col">Parcel</th><th scope="col">Hub</th><th scope="col">Status</th><th scope="col">Last scan (UTC)</th><th scope="col">Closed dwell</th><th scope="col">Observed open dwell</th><th scope="col">Scan gap</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="pager"><button type="button" id="previous">Previous</button><span id="page"></span><button type="button" id="next">Next</button></div>
+</section>
+<footer><a href="parcel_metrics.csv" download>Download analytics CSV</a> · <a href="raw_scans.csv" download>Download simulated scans</a></footer>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function node(tag, content, cls) {
+  const item = document.createElement(tag);
+  if (content !== undefined) item.textContent = content;
+  if (cls) item.className = cls;
+  return item;
+}
+const hours = x => x === null ? "—" : x.toFixed(1) + " h";
+let data, page = 0;
+const LIMIT = 20;
+function render(){
+  const selected = data.parcels.filter(p => (!$("hub").value || p.hub === $("hub").value) &&
+      (!$("status").value || p.status === $("status").value));
+  $("reset").disabled = !$("hub").value && !$("status").value;
+  const delivered = selected.filter(p => p.delivered_at !== null);
+  const onTime = delivered.filter(p => p.status === "Delivered on time").length;
+  const knownDwell = selected.filter(p => p.dwell_hours !== null);
+  const average = knownDwell.length ? knownDwell.reduce((acc,p) => acc+p.dwell_hours,0)/knownDwell.length : null;
+  const overdue = p => p.status === "Overdue";
+  $("cards").replaceChildren();
+  [["Parcels", selected.length],["Open and overdue", selected.filter(overdue).length],
+   ["Delivered on time", delivered.length ? (100*onTime/delivered.length).toFixed(1)+"%" : "—"],
+   ["Average closed dwell",hours(average)]].forEach(([label,value]) => {
+    const card=node("article",undefined,label==="Open and overdue" ? "metric urgent" : "metric"); card.append(node("span",label),node("b",value,"mono")); $("cards").append(card);
+  });
+  $("hubs").replaceChildren();
+  const hubs = data.hubs.filter(h => !$("hub").value || h.hub === $("hub").value);
+  for (const hub of hubs){
+    const subset = selected.filter(p => p.hub === hub.hub), count=subset.filter(overdue).length;
+    const rail=node("div",undefined,"rail"), fill=node("div",undefined,"fill");
+    fill.style.width=(subset.length ? 100*count/subset.length : 0)+"%"; rail.append(fill); rail.setAttribute("aria-hidden","true");
+    const label=node("div",undefined,"hub-label");
+    label.append(node("strong", hub.hub),node("span",count+" / "+subset.length,"mono"));
+    $("hubs").append(label,rail);
+  }
+  selected.sort((a,b) => Number(overdue(b))-Number(overdue(a)) || a.due_at.localeCompare(b.due_at) || a.parcel_id.localeCompare(b.parcel_id));
+  const pages=Math.max(1, Math.ceil(selected.length/LIMIT));
+  page=Math.min(page,pages-1);
+  $("matching").textContent=selected.length ? selected.length+" matching parcels. Oldest overdue first." : "No parcels match these filters.";
+  $("rows").replaceChildren();
+  for (const p of selected.slice(page*LIMIT,(page+1)*LIMIT)){
+    const tr=node("tr");
+    [p.parcel_id,p.hub,p.status,p.last_scan_at ? p.last_scan_at.replace("T"," ").slice(0,16) : "—",
+     hours(p.dwell_hours),hours(p.observed_open_dwell_hours),p.scan_gap ? "Yes" : "No"]
+     .forEach((v,i) => tr.append(node("td",v,i===2 && overdue(p) ? "warning" : undefined)));
+    $("rows").append(tr);
+  }
+  $("page").textContent="Page "+(page+1)+" / "+pages;
+  $("previous").disabled=page===0; $("next").disabled=page===pages-1;
+}
+fetch("snapshot.json").then(response => {
+  if(!response.ok) throw new Error("Snapshot unavailable");
+  return response.json();
+}).then(snapshot => {
+  data=snapshot;
+  $("snapshot").textContent="Snapshot · " + data.as_of.replace("T"," ").replace("Z"," UTC");
+  for(const h of data.hubs){const option=node("option",h.hub);option.value=h.hub;$("hub").append(option);}
+  const names={raw_scan_rows:"Raw scan rows",duplicate_rows_removed:"Duplicates removed",excluded_rows:"Excluded rows",
+    late_order_rows:"Rows already out of sequence",parcels_with_scan_gaps:"Parcels with scan gaps"};
+  for(const [key,label] of Object.entries(names)) $("quality").append(node("dt",label),node("dd",data.quality[key],"mono"));
+  for(const id of ["hub","status"]) $(id).addEventListener("change",() => {page=0;render();});
+  $("reset").addEventListener("click",()=>{$("hub").value="";$("status").value="";page=0;render();});
+  $("previous").addEventListener("click",()=>{--page;render();});
+  $("next").addEventListener("click",()=>{++page;render();});
+  render();
+}).catch(()=>{$("snapshot").textContent="Could not load snapshot.json. Run the pipeline and serve the build folder over HTTP.";});
+</script>
+</html>
