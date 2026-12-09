@@ -7,6 +7,10 @@ A parcel operations dashboard that shows which deliveries need attention and dis
 
 [Run locally](#run-locally) · [Walkthrough](#walkthrough) · [Tests](#tests)
 
+![OpsPulse dashboard with overdue parcels, hub comparisons and data-quality checks. All records shown are synthetic.](docs/demo-screenshot.jpg)
+
+*OpsPulse dashboard with overdue parcels, hub comparisons and data-quality checks. All records shown are synthetic.*
+
 ```mermaid
 flowchart LR
   Scans[Synthetic parcel scans] --> SQL[SQLite: clean and calculate]
