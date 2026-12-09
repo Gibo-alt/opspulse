@@ -1,10 +1,20 @@
 # OpsPulse
 
-**A parcel-delay dashboard that distinguishes a late delivery from missing evidence about its journey.**
+A parcel operations dashboard that shows which deliveries need attention and distinguishes overdue parcels from gaps in the tracking data. All records are synthetic.
 
-A dispatcher needs to decide what to investigate first. OpsPulse ranks overdue parcels, shows the last recorded scan, and makes missing tracking events visible instead of quietly treating them as zero dwell time. All parcels and events are synthetic; the South African cities are labels, not data from actual carriers.
+**Stack:** Python · SQLite/SQL · HTML/CSS/JavaScript  
+**Verified:** Five pipeline tests, plus desktop and mobile browser checks for the dashboard. A [Power BI setup guide](power-bi/README.md) is included; the Power BI workbook has not been built or tested here.
 
-## Run the demo
+[Run locally](#run-locally) · [Walkthrough](#walkthrough) · [Tests](#tests)
+
+```mermaid
+flowchart LR
+  Scans[Synthetic parcel scans] --> SQL[SQLite: clean and calculate]
+  SQL --> Browser[Browser dashboard]
+  SQL --> CSV[CSV for Power BI]
+```
+
+## Run locally
 
 Requires Python 3.11+ with SQLite 3.38+ (run `python -c "import sqlite3; print(sqlite3.sqlite_version)"` to check). No external packages or credentials.
 
@@ -13,7 +23,13 @@ python pipeline.py
 python -m http.server 8000 --directory build --bind 127.0.0.1
 ```
 
-Open <http://127.0.0.1:8000>. Select a hub and **Overdue**, and inspect the oldest overdue parcels first. The dashboard loads relative JSON; use the command above instead of double-clicking the HTML. It can also be hosted as a static folder, with fictional data only.
+Open <http://127.0.0.1:8000>.
+
+## Walkthrough
+
+Select a hub and **Overdue**, then inspect the oldest overdue parcels first. Compare a parcel’s last scan with its due time. The scan-gap indicator tells you when the record is missing evidence. The dashboard loads relative JSON; use the command above instead of double-clicking the HTML. It can also be hosted as a static folder, with fictional data only.
+
+## Tests
 
 ```sh
 python -m unittest discover -s tests -v
